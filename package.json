@@ -1,0 +1,13 @@
+{
+  "name": "peopi-test-api",
+  "version": "1.0.0",
+  "description": "Lightweight Node.js task & user API for testing CodeRabbit PR reviews.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
