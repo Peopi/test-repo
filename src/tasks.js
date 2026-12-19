@@ -1,5 +1,20 @@
 import { randomUUID } from 'node:crypto';
 
+function mergeDeep(target, source) {
+  for (const key of Object.keys(source)) {
+    const value = source[key];
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      if (!target[key] || typeof target[key] !== 'object') {
+        target[key] = {};
+      }
+      mergeDeep(target[key], value);
+    } else {
+      target[key] = value;
+    }
+  }
+  return target;
+}
+
 export class TaskStore {
   constructor() {
     this.tasks = new Map();
@@ -44,5 +59,18 @@ export class TaskStore {
     }
     task.completed = !task.completed;
     return { ...task };
+  }
+
+  updateMetadata(id, ownerId, metadata) {
+    const task = this.tasks.get(id);
+    if (!task) return null;
+    if (task.ownerId !== ownerId) {
+      throw new Error('Forbidden: cannot modify another user task.');
+    }
+    if (!task.meta) {
+      task.meta = {};
+    }
+    mergeDeep(task.meta, metadata || {});
+    return { ...task, meta: { ...task.meta } };
   }
 }
