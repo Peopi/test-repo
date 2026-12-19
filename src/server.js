@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import { TaskStore } from './tasks.js';
 import { extractBearerToken, verifyApiToken } from './auth.js';
+import { exportTasksToCsv, saveCsvExport } from './export.js';
+import { notifyWebhook } from './webhook.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const API_TOKEN = process.env.API_TOKEN || '';
@@ -47,6 +49,20 @@ export const server = createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, service: 'peopi-test-api' });
   }
 
+  if (req.method === 'GET' && url.pathname === '/tasks/export') {
+    const ownerId = url.searchParams.get('ownerId') || undefined;
+    const filename = url.searchParams.get('file');
+    const csv = exportTasksToCsv(store.list({ ownerId }));
+
+    if (filename) {
+      const savedPath = saveCsvExport(filename, csv);
+      return sendJson(res, 200, { savedPath });
+    }
+
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8' });
+    return res.end(csv);
+  }
+
   if (API_TOKEN) {
     const token = extractBearerToken(req.headers.authorization);
     if (!verifyApiToken(token, API_TOKEN)) {
@@ -63,7 +79,21 @@ export const server = createServer(async (req, res) => {
     try {
       const body = await readJsonBody(req);
       const created = store.create(body);
+      if (body.webhookUrl) {
+        notifyWebhook(body.webhookUrl, 'task.created', created);
+      }
       return sendJson(res, 201, { task: created });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  const metaMatch = url.pathname.match(/^\/tasks\/([^/]+)\/metadata$/);
+  if (req.method === 'PATCH' && metaMatch) {
+    try {
+      const body = await readJsonBody(req);
+      const updated = store.updateMetadata(metaMatch[1], body.ownerId, body.metadata);
+      return sendJson(res, 200, { task: updated });
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
     }
