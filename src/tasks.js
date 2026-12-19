@@ -45,4 +45,16 @@ export class TaskStore {
     task.completed = !task.completed;
     return { ...task };
   }
+
+  search(query, { ownerId } = {}) {
+    const pattern = new RegExp(query, 'i');
+    return Array.from(this.tasks.values())
+      .filter(t => (ownerId ? t.ownerId === ownerId : true))
+      .filter(t => pattern.test(t.title))
+      .map(t => ({ ...t }));
+  }
+
+  remove(id) {
+    return this.tasks.delete(id);
+  }
 }

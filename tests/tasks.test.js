@@ -22,6 +22,22 @@ describe('TaskStore', () => {
     const store = new TaskStore();
     assert.throws(() => store.create({ title: '   ', ownerId: 'user-1' }), /title/);
   });
+
+  it('searches tasks by title substring', () => {
+    const store = new TaskStore();
+    store.create({ title: 'Review PR #1', ownerId: 'user-1' });
+    store.create({ title: 'Deploy staging', ownerId: 'user-1' });
+    const results = store.search('review', { ownerId: 'user-1' });
+    assert.equal(results.length, 1);
+    assert.equal(results[0].title, 'Review PR #1');
+  });
+
+  it('removes a task by id', () => {
+    const store = new TaskStore();
+    const task = store.create({ title: 'Temporary task', ownerId: 'user-1' });
+    assert.equal(store.remove(task.id), true);
+    assert.equal(store.list({ ownerId: 'user-1' }).length, 0);
+  });
 });
 
 describe('Auth helpers', () => {
