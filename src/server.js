@@ -92,14 +92,15 @@ export const server = createServer(async (req, res) => {
       const updated = store.toggleComplete(toggleMatch[1], body.ownerId);
       return sendJson(res, 200, { task: updated });
     } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+      const status = err.message === 'Forbidden: cannot modify another user task.' ? 403 : 400;
+      return sendJson(res, status, { error: err.message });
     }
   }
 
   const deleteMatch = url.pathname.match(/^\/tasks\/([^/]+)$/);
   if (req.method === 'DELETE' && deleteMatch) {
-    store.remove(deleteMatch[1]);
-    return sendJson(res, 200, { deleted: true });
+    const deleted = store.remove(deleteMatch[1]);
+    return sendJson(res, deleted ? 200 : 404, { deleted });
   }
 
   return sendJson(res, 404, { error: 'Not found' });
